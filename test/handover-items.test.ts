@@ -39,7 +39,7 @@ describe("handover for 2026-05-29", async () => {
     const i = withRef(h.items, "evt_0002");
     expect([i.priority, i.state]).toEqual(["pending", "still_open"]);
   });
-  it("205: act with contradiction, even though the model set no flag", () => {
+  it("205: act with contradiction", () => {
     const i = withRef(h.items, "evt_0024");
     expect(i.priority).toBe("act");
     expect(flagTypes(i)).toContain("contradiction");
@@ -148,5 +148,16 @@ describe("ambiguous_date and item text", () => {
     const i = withRef((await handover("2026-05-30")).items, "evt_0023");
     expect(i.room).toBe("226");
     expect(i.text.startsWith("Housekeeping found a cracked basin")).toBe(true);
+  });
+});
+
+describe("code rules do not depend on model flags", () => {
+  it("205, 312 and 208 keep their flags when the extractor returns no flags at all", async () => {
+    const bare: ProseExtractor = { extract: async () => ({ items: fixture.map((i) => rawItemSchema.parse({ ...i, flags: [] })), cacheHit: false, durationMs: 0 }) };
+    const res = await request(createApp({ extractor: bare })).post("/handover").send(input("2026-05-29"));
+    const items = res.body.items as Item[];
+    expect(flagTypes(withRef(items, "evt_0024"))).toEqual(expect.arrayContaining(["reopened", "contradiction"]));
+    expect(flagTypes(withRef(items, "evt_0012"))).toEqual(expect.arrayContaining(["reopened", "contradiction"]));
+    expect(flagTypes(items.find((i) => i.room === "208")!)).toContain("ambiguous_date");
   });
 });
