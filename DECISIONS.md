@@ -1,6 +1,6 @@
 # Decisions
 
-Time: started 2026-12-29 20:35 (local), see commit history for the order of work.
+Time: started 2026-12-29 20:35, finished 22:17 (local, about 1 h 42 min); see the commit history for the order of work.
 
 ## What I built, and what I skipped
 

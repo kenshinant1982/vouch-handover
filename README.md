@@ -9,9 +9,9 @@ The assessment brief is in [BRIEF.md](BRIEF.md). Design choices, limits and what
 
 ## URLs
 
-- Browser view: `<RENDER_URL>/`
-- API: `POST <RENDER_URL>/handover`
-- Health: `<RENDER_URL>/health`
+- Browser view: https://vouch-handover-uw39.onrender.com/
+- API: `POST https://vouch-handover-uw39.onrender.com/handover`
+- Health: `https://vouch-handover-uw39.onrender.com/health`
 
 The free Render tier sleeps when idle, so the first request after a pause can take 30-50 s to wake
 up. A handover with new prose also makes one LLM call (about 10 s).
@@ -23,12 +23,12 @@ no long JSON has to be pasted.
 
 ```bash
 # macOS / Linux / Git Bash
-node scripts/sample-request.mjs 2026-05-30 | curl -s -X POST <RENDER_URL>/handover -H "Content-Type: application/json" --data-binary @-
+node scripts/sample-request.mjs 2026-05-30 | curl -s -X POST https://vouch-handover-uw39.onrender.com/handover -H "Content-Type: application/json" --data-binary @-
 ```
 
 ```bat
 :: Windows CMD (one line)
-node scripts\sample-request.mjs 2026-05-30 | curl.exe -s -X POST <RENDER_URL>/handover -H "Content-Type: application/json" --data-binary @-
+node scripts\sample-request.mjs 2026-05-30 | curl.exe -s -X POST https://vouch-handover-uw39.onrender.com/handover -H "Content-Type: application/json" --data-binary @-
 ```
 
 Use `2026-05-29` for the other morning. Add `?debug=1` to the URL to include the pipeline's
@@ -37,7 +37,7 @@ decisions (`debug.decisions`: the rule that set each priority).
 Empty feed returns 200 with a warning, never an "all clear":
 
 ```bash
-curl -s -X POST <RENDER_URL>/handover -H "Content-Type: application/json" \
+curl -s -X POST https://vouch-handover-uw39.onrender.com/handover -H "Content-Type: application/json" \
   -d '{"hotel":{"id":"lumen-sg","name":"Lumen Boutique Hotel","timezone":"+08:00"},"events":[],"proseText":"","morningDate":"2026-05-30"}'
 # {"morningDate":"2026-05-30","items":[],"sources":{},"warnings":["No input received; verify the feed."]}
 ```
@@ -45,7 +45,7 @@ curl -s -X POST <RENDER_URL>/handover -H "Content-Type: application/json" \
 Malformed JSON returns 400:
 
 ```bash
-curl -s -w " HTTP %{http_code}\n" -X POST <RENDER_URL>/handover -H "Content-Type: application/json" -d '{bad'
+curl -s -w " HTTP %{http_code}\n" -X POST https://vouch-handover-uw39.onrender.com/handover -H "Content-Type: application/json" -d '{bad'
 # {"error":"invalid_json"} HTTP 400
 ```
 
@@ -114,8 +114,7 @@ npm run try:prose # real LLM check on data/night-logs.md (needs .env), prints ve
 1. Push the repo to GitHub (public: `kenshinant1982/vouch-handover`).
 2. In Render choose New > Blueprint, connect the repo, and apply `render.yaml`.
 3. When asked, set `LLM_API_KEY` in the dashboard (it is `sync: false`, so it is not in the repo).
-4. Wait for the deploy, open the URL, and check `<RENDER_URL>/health`.
-5. Replace `<RENDER_URL>` in this README with the real URL and run the curl above.
+4. Wait for the deploy, open the URL, check `/health`, and run the curl above against it.
 
 `data/` is in the repo and is read at request time by `GET /sample`.
 
