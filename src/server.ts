@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
 import { randomUUID } from "node:crypto";
-import { pino } from "pino";
+import { logger } from "./logger.js";
 import { pinoHttp } from "pino-http";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -10,7 +10,7 @@ import { GenerationError } from "./llm.js";
 import { createLlmExtractor, type ProseExtractor } from "./prose/extract.js";
 import { processProse } from "./prose/pipeline.js";
 
-export const logger = pino({ level: process.env.LOG_LEVEL ?? (process.env.VITEST ? "silent" : "info") });
+export { logger };
 
 export function createApp(opts: { extractor?: ProseExtractor } = {}) {
   const extractor = opts.extractor ?? createLlmExtractor();

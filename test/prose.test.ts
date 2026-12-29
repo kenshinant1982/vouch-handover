@@ -179,3 +179,22 @@ describe("POST /handover with prose", () => {
     }
   });
 });
+
+describe("llmConfig", () => {
+  it("reads timeout and effort from env, with defaults", async () => {
+    const { llmConfig } = await import("../src/llm.js");
+    const saved = { t: process.env.LLM_TIMEOUT_MS, e: process.env.LLM_EFFORT };
+    try {
+      delete process.env.LLM_TIMEOUT_MS;
+      delete process.env.LLM_EFFORT;
+      expect(llmConfig()).toMatchObject({ timeoutMs: 90000, effort: undefined });
+      process.env.LLM_TIMEOUT_MS = "45000";
+      process.env.LLM_EFFORT = "low";
+      expect(llmConfig()).toMatchObject({ timeoutMs: 45000, effort: "low" });
+      process.env.LLM_TIMEOUT_MS = "abc";
+      expect(llmConfig().timeoutMs).toBe(90000);
+    } finally {
+      for (const [k, v] of [["LLM_TIMEOUT_MS", saved.t], ["LLM_EFFORT", saved.e]] as const) v === undefined ? delete process.env[k] : (process.env[k] = v);
+    }
+  });
+});
