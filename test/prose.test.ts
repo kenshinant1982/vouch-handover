@@ -154,11 +154,10 @@ describe("LLM extractor", () => {
 
 describe("POST /handover with prose", () => {
   it("returns sources and debug.prose", async () => {
-    const res = await request(createApp({ extractor: fake() })).post("/handover").send(body("2026-05-29"));
+    const res = await request(createApp({ extractor: fake() })).post("/handover?debug=1").send(body("2026-05-29"));
     expect(res.status).toBe(200);
-    expect(res.body.items).toEqual([]);
     expect(res.body.sources["prose_2026-05-28_2"].kind).toBe("prose");
-    expect(res.body.sources["evt_0001"].kind).toBe("event");
+    expect(res.body.sources["evt_0002"].kind).toBe("event");
     expect(res.body.debug.prose.items.length).toBeGreaterThanOrEqual(9);
   });
   it("extractor error -> 502 generation_failed", async () => {

@@ -8,6 +8,7 @@ import { requestSchema, issueDetails } from "./schema.js";
 import { normalizeEvents } from "./normalize.js";
 import { GenerationError } from "./llm.js";
 import { createLlmExtractor, type ProseExtractor } from "./prose/extract.js";
+import { buildHandover } from "./handover/build.js";
 import { processProse } from "./prose/pipeline.js";
 
 export { logger };
@@ -55,19 +56,33 @@ export function createApp(opts: { extractor?: ProseExtractor } = {}) {
         extractor,
         log: req.log,
       });
-      // Temporary: items stay empty until reconciliation is built.
-      res.json({
+      const built = buildHandover({
         morningDate: body.morningDate,
-        items: [],
+        timezone: body.hotel.timezone,
+        events: included,
+        prose: prose.items,
+        eventFlags: prose.eventFlags,
         sources: prose.sources,
-        warnings: [...warnings, ...prose.warnings],
-        debug: {
+      });
+      for (const d of built.decisions) {
+        req.log.info({ requestId: req.id, hotelId: body.hotel.id, morningDate: body.morningDate, ...d }, "handover item");
+      }
+      const out: Record<string, unknown> = {
+        morningDate: body.morningDate,
+        items: built.items,
+        sources: built.sources,
+        warnings: [...warnings, ...prose.warnings, ...built.warnings],
+      };
+      if (req.query.debug === "1") {
+        out.debug = {
           included: included.map((e) => e.id),
           excluded,
           tonight,
           prose: { items: prose.items, excludedBlocks: prose.excludedBlocks, eventFlags: prose.eventFlags },
-        },
-      });
+          decisions: built.decisions,
+        };
+      }
+      res.json(out);
     } catch (err) {
       if (!(err instanceof GenerationError)) throw err;
       req.log.error({ hotelId: body.hotel.id, morningDate: body.morningDate, reason: err.reason }, "generation failed");

@@ -13,7 +13,7 @@ const base = (morningDate: string, extra: Record<string, unknown> = {}) => ({
   morningDate,
   ...extra,
 });
-const post = (body: unknown) => request(app).post("/handover").send(body as object);
+const post = (body: unknown) => request(app).post("/handover?debug=1").send(body as object);
 const ids = (a: number[]) => a.map((n) => `evt_${String(n).padStart(4, "0")}`);
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
