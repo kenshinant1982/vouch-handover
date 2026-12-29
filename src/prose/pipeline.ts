@@ -53,7 +53,7 @@ export async function processProse(args: {
       .filter((e) => e.instantMs < endOfNight)
       .map((e) => ({ id: e.id, room: e.room, type: e.type, description: e.description.slice(0, 200) }));
 
-    const res = await extractor.extract({ morning: block.morning, text: block.text }, candidates);
+    const res = await extractor.extract({ morning: block.morning, text: block.text }, candidates, { hotelId, morningDate });
     const v = verifyBlock({ night: block.morning, text: block.text, items: res.items, events, timezone });
 
     result.items.push(...v.items);

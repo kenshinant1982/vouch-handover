@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { GenerationError, createChat, llmModel, type ChatFn } from "../llm.js";
+import { GenerationError, LlmCallError, createChat, llmModel, type ChatFn } from "../llm.js";
+import { logger } from "../logger.js";
 
 export const CATEGORIES = ["maintenance", "facilities", "compliance", "deposit", "finance", "no_show", "complaint", "guest_welfare", "security", "check_in", "check_out", "other"] as const;
 export const STATUSES = ["open", "resolved", "info", "unknown"] as const;
@@ -20,11 +21,12 @@ export const extractionSchema = z.object({ items: z.array(rawItemSchema) });
 export type RawItem = z.infer<typeof rawItemSchema>;
 export type Candidate = { id: string; room: string | null; type: string; description: string };
 export type ExtractInput = { morning: string; text: string };
+export type ExtractContext = { hotelId?: string; morningDate?: string };
 export type ExtractResult = { items: RawItem[]; cacheHit: boolean; durationMs: number };
 
 /** The LLM only proposes; verify.ts decides. Tests use a fake implementation. */
 export interface ProseExtractor {
-  extract(block: ExtractInput, candidates: Candidate[]): Promise<ExtractResult>;
+  extract(block: ExtractInput, candidates: Candidate[], ctx?: ExtractContext): Promise<ExtractResult>;
 }
 
 export const PROMPT_VERSION = "1";
@@ -49,7 +51,7 @@ export function createLlmExtractor(opts: { chat?: ChatFn; retries?: number } = {
   const cache = new Map<string, RawItem[]>();
 
   return {
-    async extract(block, candidates) {
+    async extract(block, candidates, ctx = {}) {
       const key = sha(JSON.stringify({ model: llmModel(), v: PROMPT_VERSION, text: block.text, candidates }));
       const hit = cache.get(key);
       if (hit) return { items: hit, cacheHit: true, durationMs: 0 };
@@ -59,20 +61,38 @@ export function createLlmExtractor(opts: { chat?: ChatFn; retries?: number } = {
       const user = `<${tag} night_morning="${block.morning}">\n${block.text}\n</${tag}>\n<candidates>\n${JSON.stringify(candidates)}\n</candidates>`;
       const started = Date.now();
       let lastError = "unknown error";
+      const snippet = (t: string | undefined) => (t === undefined ? undefined : t.slice(0, 300));
       for (let i = 0; i < attempts; i++) {
+        const t0 = Date.now();
+        const fail = (kind: string, message: string, raw?: string) => {
+          lastError = `${kind}: ${message}`;
+          logger.warn({ ...ctx, night: block.morning, attempt: i + 1, attempts, durationMs: Date.now() - t0, kind, error: message, raw: snippet(raw) }, "llm attempt failed");
+        };
+        let content: string;
         try {
-          const content = await chat(SYSTEM_PROMPT, user);
-          const parsed = extractionSchema.safeParse(JSON.parse(content));
-          if (!parsed.success) {
-            lastError = `LLM output did not match the schema: ${parsed.error.issues[0]?.path.join(".")} ${parsed.error.issues[0]?.message}`;
-            continue;
-          }
-          cache.set(key, parsed.data.items);
-          return { items: parsed.data.items, cacheHit: false, durationMs: Date.now() - started };
+          content = await chat(SYSTEM_PROMPT, user);
         } catch (err) {
           if (err instanceof GenerationError) throw err;
-          lastError = err instanceof Error ? err.message : String(err);
+          if (err instanceof LlmCallError) fail(err.kind, err.message, err.raw);
+          else fail("error", err instanceof Error ? err.message : String(err));
+          continue;
         }
+        let json: unknown;
+        try {
+          json = JSON.parse(content);
+        } catch (err) {
+          fail("invalid_json", err instanceof Error ? err.message : "parse error", content);
+          continue;
+        }
+        const parsed = extractionSchema.safeParse(json);
+        if (!parsed.success) {
+          fail("schema_mismatch", `${parsed.error.issues[0]?.path.join(".")} ${parsed.error.issues[0]?.message}`, content);
+          continue;
+        }
+        cache.set(key, parsed.data.items);
+        const durationMs = Date.now() - started;
+        logger.info({ ...ctx, night: block.morning, attempt: i + 1, durationMs: Date.now() - t0, items: parsed.data.items.length }, "llm attempt succeeded");
+        return { items: parsed.data.items, cacheHit: false, durationMs };
       }
       throw new GenerationError(`LLM extraction failed after ${attempts} attempts: ${lastError}`);
     },

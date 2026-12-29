@@ -198,3 +198,35 @@ describe("llmConfig", () => {
     }
   });
 });
+
+describe("LLM failure logging", () => {
+  it("logs each failed attempt with kind and a 300 char raw snippet", async () => {
+    const { logger } = await import("../src/logger.js");
+    const { LlmCallError } = await import("../src/llm.js");
+    const { vi } = await import("vitest");
+    const warn = vi.spyOn(logger, "warn").mockImplementation((() => {}) as never);
+    let n = 0;
+    const ex = createLlmExtractor({
+      chat: async () => {
+        if (++n === 1) throw new LlmCallError("timeout", "timeout after 90000 ms");
+        return "x".repeat(500);
+      },
+    });
+    await expect(ex.extract({ morning: "2026-05-28", text: "t" }, [], { hotelId: "h", morningDate: "2026-05-29" })).rejects.toBeInstanceOf(GenerationError);
+    const calls = warn.mock.calls.map((c) => c[0] as Record<string, unknown>);
+    expect(calls[0]).toMatchObject({ hotelId: "h", morningDate: "2026-05-29", night: "2026-05-28", attempt: 1, kind: "timeout" });
+    expect(calls[1]).toMatchObject({ attempt: 2, kind: "invalid_json" });
+    expect((calls[1].raw as string).length).toBe(300);
+    expect(typeof calls[1].durationMs).toBe("number");
+    warn.mockRestore();
+  });
+  it("llmConfig: thinking defaults to disabled", async () => {
+    const { llmConfig } = await import("../src/llm.js");
+    const saved = process.env.LLM_THINKING;
+    delete process.env.LLM_THINKING;
+    expect(llmConfig().thinking).toBe("disabled");
+    process.env.LLM_THINKING = "enabled";
+    expect(llmConfig().thinking).toBe("enabled");
+    saved === undefined ? delete process.env.LLM_THINKING : (process.env.LLM_THINKING = saved);
+  });
+});
