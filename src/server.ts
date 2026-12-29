@@ -10,6 +10,7 @@ import { GenerationError } from "./llm.js";
 import { createLlmExtractor, type ProseExtractor } from "./prose/extract.js";
 import { buildHandover } from "./handover/build.js";
 import { processProse } from "./prose/pipeline.js";
+import { installBrowser } from "./browser.js";
 
 export { logger };
 
@@ -91,6 +92,7 @@ export function createApp(opts: { extractor?: ProseExtractor } = {}) {
   });
 
   const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
+  installBrowser(app);
   app.use(express.static(publicDir));
 
   const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {

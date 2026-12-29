@@ -1,5 +1,50 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Vouch handover</title></head>
-<body><h1>Vouch night-shift handover</h1><p>Placeholder.</p></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vouch night-shift handover</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Vouch night-shift handover</h1>
+    <p id="hotel" class="muted">Loading sample data…</p>
+    <div class="controls">
+      <label for="morning">Morning</label>
+      <input type="date" id="morning" value="2026-05-30">
+      <button type="button" class="quick" data-date="2026-05-29">29 May</button>
+      <button type="button" class="quick" data-date="2026-05-30">30 May</button>
+      <button type="button" id="generate" disabled>Generate handover</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="status" role="status" aria-live="polite" hidden></p>
+    <div id="error" class="box error" role="alert" hidden>
+      <p id="error-text"></p>
+      <button type="button" id="retry">Retry</button>
+    </div>
+    <section id="warnings" class="box warn" hidden>
+      <h2>Warnings</h2>
+      <ul id="warning-list"></ul>
+    </section>
+
+    <div class="layout">
+      <section id="result" hidden>
+        <p id="empty" class="muted" hidden>No items.</p>
+        <div id="groups"></div>
+        <label class="toggle" id="resolved-toggle" hidden>
+          <input type="checkbox" id="show-resolved"> Show resolved earlier
+        </label>
+      </section>
+      <aside id="evidence" class="box" hidden aria-label="Evidence">
+        <h2>Evidence</h2>
+        <p id="evidence-item" class="muted"></p>
+        <ul id="evidence-list"></ul>
+      </aside>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
 </html>
