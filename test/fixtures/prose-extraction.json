@@ -1,0 +1,105 @@
+{
+  "items": [
+    {
+      "quote": "One late check-in around 1am, gentleman in 210, all fine, deposit taken.",
+      "room": "210",
+      "category": "check_in",
+      "status": "info",
+      "summary_en": "One late check-in around 1am in room 210, all fine, deposit taken.",
+      "relatesTo": [],
+      "flags": []
+    },
+    {
+      "quote": "Room 112 aircon — maintenance finally came to look at it tonight. Bad news, he says it's the compressor and the part needs to be ordered in, will take a few days. So 112 stays out of order for now. The guest who was originally in there is fine, still in 115.",
+      "room": "112",
+      "category": "maintenance",
+      "status": "open",
+      "summary_en": "Maintenance says the 112 aircon compressor part must be ordered and takes a few days; 112 stays out of order and the original guest is still in 115.",
+      "relatesTo": [
+        "evt_0002"
+      ],
+      "flags": []
+    },
+    {
+      "quote": "The leak in the 2nd floor corridor (near 215) got worse tonight — there was a steady drip and the carpet was getting soaked, so I put a bucket down and moved the wet floor sign. I tried the maintenance line and the building management emergency number, eventually got through to building management who said they'd send someone but no one came before I left. Still not fixed. Please chase this first thing, it's right outside a guest room.",
+      "room": null,
+      "category": "facilities",
+      "status": "open",
+      "summary_en": "The 2nd floor corridor leak near 215 got worse; a bucket was placed, building management promised someone but nobody came; still not fixed.",
+      "relatesTo": [
+        "evt_0008"
+      ],
+      "flags": []
+    },
+    {
+      "quote": "312 那个 no-show（昨晚的 guaranteed booking）— 我已经按 booking terms 帮他收了一晚的费用了，这件事 settle 了。",
+      "room": "312",
+      "category": "no_show",
+      "status": "resolved",
+      "summary_en": "Staff says the 312 no-show was charged one night under the booking terms and is settled.",
+      "relatesTo": [
+        "evt_0010"
+      ],
+      "flags": [
+        "contradiction"
+      ]
+    },
+    {
+      "quote": "Someone called down from one of the upper floor rooms around 3am complaining the wifi kept dropping. I couldn't catch which room it was and the line cut off, they said they'd come back down if it was still bad but they never did, so I assume it sorted itself out.",
+      "room": null,
+      "category": "complaint",
+      "status": "unknown",
+      "summary_en": "An upper-floor guest (room unknown) complained about wifi dropping around 3am; staff assume it resolved itself.",
+      "relatesTo": [],
+      "flags": [
+        "unknown_room",
+        "assumption"
+      ]
+    },
+    {
+      "quote": "309 — the guy with the deposit issue from Tuesday is still not settled, he came in very late and I didn't want to chase him at 2am. Still no deposit on file. Passing it on again.",
+      "room": "309",
+      "category": "deposit",
+      "status": "open",
+      "summary_en": "309 still has no deposit on file; staff did not chase the guest at 2am.",
+      "relatesTo": [
+        "evt_0006",
+        "evt_0007"
+      ],
+      "flags": []
+    },
+    {
+      "quote": "Did my rounds on the 2nd floor and noticed 205 had the door ajar, bed clearly not slept in, no luggage anywhere in the room. The system still shows Mr Chen in 205 as in-house, but it looks like nobody's been in there for a day or two. Flagging in case he checked out early and it never got recorded — someone should reconcile this before we keep billing him for the room.",
+      "room": "205",
+      "category": "check_out",
+      "status": "open",
+      "summary_en": "205 appeared unoccupied (door ajar, bed not slept in, no luggage) while the system shows Mr Chen in-house; needs reconciling.",
+      "relatesTo": [
+        "evt_0024"
+      ],
+      "flags": [
+        "contradiction"
+      ]
+    },
+    {
+      "quote": "208 房的客人刚才下来说房间的保险箱打不开了，他的护照和一些现金锁在里面，明天一早要退房赶飞机。试过重设密码也不行，要尽快找维修或保险箱公司来开，不然他走不了。",
+      "room": "208",
+      "category": "facilities",
+      "status": "open",
+      "summary_en": "The 208 guest says the room safe will not open with his passport and cash inside, and he must leave for a flight the next morning.",
+      "relatesTo": [],
+      "flags": [
+        "ambiguous_date"
+      ]
+    },
+    {
+      "quote": "Coffee machine in the back is acting up too but that's a daytime problem.",
+      "room": null,
+      "category": "facilities",
+      "status": "info",
+      "summary_en": "The back coffee machine is acting up; staff call it a daytime problem.",
+      "relatesTo": [],
+      "flags": []
+    }
+  ]
+}

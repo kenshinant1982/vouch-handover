@@ -6,10 +6,14 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { requestSchema, issueDetails } from "./schema.js";
 import { normalizeEvents } from "./normalize.js";
+import { GenerationError } from "./llm.js";
+import { createLlmExtractor, type ProseExtractor } from "./prose/extract.js";
+import { processProse } from "./prose/pipeline.js";
 
 export const logger = pino({ level: process.env.LOG_LEVEL ?? (process.env.VITEST ? "silent" : "info") });
 
-export function createApp() {
+export function createApp(opts: { extractor?: ProseExtractor } = {}) {
+  const extractor = opts.extractor ?? createLlmExtractor();
   const app = express();
   app.use(
     pinoHttp({
@@ -27,7 +31,7 @@ export function createApp() {
     res.json({ ok: true });
   });
 
-  app.post("/handover", (req, res) => {
+  app.post("/handover", async (req, res) => {
     const parsed = requestSchema.safeParse(req.body);
     if (!parsed.success) {
       req.log.warn({ reason: "invalid_request" }, "rejected request");
@@ -41,8 +45,34 @@ export function createApp() {
       { hotelId: body.hotel.id, morningDate: body.morningDate, included: included.length, excluded: excluded.length, tonight: tonight.length, warnings },
       "handover normalized",
     );
-    // Temporary: items and sources are filled by later steps.
-    res.json({ morningDate: body.morningDate, items: [], sources: {}, warnings, debug: { included: included.map((e) => e.id), excluded, tonight } });
+    try {
+      const prose = await processProse({
+        proseText: body.proseText,
+        morningDate: body.morningDate,
+        hotelId: body.hotel.id,
+        timezone: body.hotel.timezone,
+        events: included,
+        extractor,
+        log: req.log,
+      });
+      // Temporary: items stay empty until reconciliation is built.
+      res.json({
+        morningDate: body.morningDate,
+        items: [],
+        sources: prose.sources,
+        warnings: [...warnings, ...prose.warnings],
+        debug: {
+          included: included.map((e) => e.id),
+          excluded,
+          tonight,
+          prose: { items: prose.items, excludedBlocks: prose.excludedBlocks, eventFlags: prose.eventFlags },
+        },
+      });
+    } catch (err) {
+      if (!(err instanceof GenerationError)) throw err;
+      req.log.error({ hotelId: body.hotel.id, morningDate: body.morningDate, reason: err.reason }, "generation failed");
+      res.status(502).json({ error: "generation_failed", reason: err.reason });
+    }
   });
 
   const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
