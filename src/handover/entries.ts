@@ -15,7 +15,8 @@ export const familyOf = (kind: string): Family => FAMILY[kind] ?? "other";
 /** 3-digit numbers that are not money (SGD 100) and not part of a longer number. */
 export const roomsMentioned = (text: string): string[] => [...new Set([...text.matchAll(/(?<![\d$])(?<!SGD\s?)(\d{3})(?!\d)/g)].map((m) => m[1]))];
 
-const RELATIVE_DATE = /\b(tomorrow|tonight|yesterday|this morning)\b|明天|今晚|昨晚|一早/i;
+// Only forward-looking words: a departure date like "tomorrow" is ambiguous. "tonight"/"yesterday" in a night log are not.
+const RELATIVE_DATE = /\btomorrow\b|明天|明早/i;
 const PROBLEM_WORD = /(broken|leak|fault|fail|issue|problem|not working|acting up|out of order|complain|missing|lost|damage|urgent|refund|charge|deposit|stuck)/i;
 const LLM_FLAG_NOTE = "flagged during prose extraction";
 

@@ -35,7 +35,7 @@ export function buildHandover(args: {
     const room = t.entries[t.entries.length - 1].room;
     drafts.push({
       key: t.entries[0].shiftMorning, priority, state: a.state, rule,
-      item: { text: itemText({ entries: t.entries, state: a.state, room }), priority, state: a.state, refs: t.entries.map((e) => e.ref), room, flags: a.flags },
+      item: { text: itemText({ entries: t.entries, state: a.state }), priority, state: a.state, refs: t.entries.map((e) => e.ref), room, flags: a.flags },
     });
   }
   drafts.sort((x, y) => P[x.priority] - P[y.priority] || S[x.state] - S[y.state] || (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));

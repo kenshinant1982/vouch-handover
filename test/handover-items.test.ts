@@ -127,3 +127,26 @@ describe("other behaviour", () => {
     expect((await request(app).post("/handover?debug=1").send(input("2026-05-30"))).body.debug.decisions.length).toBeGreaterThan(0);
   });
 });
+
+describe("ambiguous_date and item text", () => {
+  const ambiguous = (items: Item[]) => items.filter((i) => flagTypes(i).includes("ambiguous_date")).map((i) => i.refs.join("+")).sort();
+  it("only the 309 deposit (evt_0014) and the 208 safe carry ambiguous_date", async () => {
+    const h29 = await handover("2026-05-29");
+    expect(ambiguous(h29.items)).toEqual(["prose_2026-05-28_9"]);
+    const h30 = await handover("2026-05-30");
+    expect(ambiguous(h30.items)).toEqual(["evt_0007+prose_2026-05-28_7+evt_0014", "prose_2026-05-28_9"].sort());
+  });
+  it("tonight / yesterday alone are not flagged", async () => {
+    const ev = { id: "x1", timestamp: "2026-05-30T01:00:00+08:00", type: "maintenance", room: "101", guest: null, description: "Tonight the sink leaked; fixed yesterday's problem too.", status: "pending" };
+    const h = await handover("2026-05-30", { events: [ev], proseText: "" });
+    expect(h.items.some((i) => flagTypes(i).includes("ambiguous_date"))).toBe(false);
+  });
+  it("item text has no Room/Area/General prefix; the room is its own field", async () => {
+    for (const m of ["2026-05-29", "2026-05-30"]) {
+      for (const i of (await handover(m)).items) expect(i.text).not.toMatch(/^(Room \d+|Area|General) — /);
+    }
+    const i = withRef((await handover("2026-05-30")).items, "evt_0023");
+    expect(i.room).toBe("226");
+    expect(i.text.startsWith("Housekeeping found a cracked basin")).toBe(true);
+  });
+});
